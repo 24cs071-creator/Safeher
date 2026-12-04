@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>SafeHer - Live Risk Heatmap</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<style>
+  body { margin: 0; font-family: Arial, sans-serif; }
+  #header { background: #0B533D; color: white; padding: 14px 20px; }
+  #header h1 { margin: 0; font-size: 20px; }
+  #header p { margin: 4px 0 0; font-size: 13px; opacity: 0.85; }
+  #map { height: calc(100vh - 64px); width: 100%; }
+  .legend { background: white; padding: 10px 14px; border-radius: 6px; box-shadow: 0 1px 6px rgba(0,0,0,0.3); font-size: 13px; line-height: 1.6; }
+  .legend span { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 2px; vertical-align: middle; }
+  #status { position: absolute; top: 80px; left: 10px; background: white; padding: 8px 14px; border-radius: 6px; box-shadow: 0 1px 6px rgba(0,0,0,0.3); font-size: 13px; z-index: 1000; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>SafeHer &mdash; Live Risk Heatmap</h1>
+  <p>Reads risk scores directly from Firestore in real time &middot; Team HerWay &middot; SRCAS Hackathon 3.0</p>
+</div>
+<div id="status">Loading live data...</div>
+<div id="map"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+
+<!-- Firebase SDK (loaded as modules) -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // Your app's Firebase config (safe to include - this is the public client config,
+  // not the private service account key)
+  const firebaseConfig = {
+    apiKey: "AIzaSyC_xCYsSptMN2NgtGhQji3snna7TPOpPpg",
+    authDomain: "safeher-app-b78ff.firebaseapp.com",
+    projectId: "safeher-app-b78ff",
+    storageBucket: "safeher-app-b78ff.firebasestorage.app",
+    messagingSenderId: "239787473358",
+    appId: "1:239787473358:web:b51b32c4b72c972f33939f",
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  const map = L.map('map').setView([11.0168, 76.9558], 13);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  let heatLayer = null;
+  const statusDiv = document.getElementById('status');
+
+  // LIVE LISTENER: this automatically re-runs every time the "risk_scores"
+  // collection changes in Firestore - no page refresh needed
+  const riskScoresRef = collection(db, "risk_scores");
+
+  onSnapshot(riskScoresRef, (snapshot) => {
+    const points = [];
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+      points.push([data.latitude, data.longitude, data.risk_score]);
+    });
+
+    // Remove old heat layer before drawing the new one
+    if (heatLayer) {
+      map.removeLayer(heatLayer);
+    }
+
+    heatLayer = L.heatLayer(points, { radius: 20, blur: 18, maxZoom: 15 }).addTo(map);
+
+    statusDiv.innerHTML = `🟢 Live &mdash; ${points.length} risk points loaded`;
+  }, (error) => {
+    statusDiv.innerHTML = `🔴 Error loading live data: ${error.message}`;
+    console.error(error);
+  });
+
+  // Legend
+  const legend = L.control({ position: 'bottomright' });
+  legend.onAdd = function () {
+    const div = L.DomUtil.create('div', 'legend');
+    div.innerHTML =
+      '<strong>Risk Level</strong><br>' +
+      '<span style="background:#2ecc71"></span> Low<br>' +
+      '<span style="background:#f1c40f"></span> Medium<br>' +
+      '<span style="background:#e74c3c"></span> High';
+    return div;
+  };
+  legend.addTo(map);
+</script>
+
+</body>
+</html>

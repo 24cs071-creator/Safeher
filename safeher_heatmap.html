@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>SafeHer - Risk Heatmap Demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<style>
+  body { margin: 0; font-family: Arial, sans-serif; }
+  #header { background: #0B533D; color: white; padding: 14px 20px; }
+  #header h1 { margin: 0; font-size: 20px; }
+  #header p { margin: 4px 0 0; font-size: 13px; opacity: 0.85; }
+  #map { height: calc(100vh - 64px); width: 100%; }
+  .legend { background: white; padding: 10px 14px; border-radius: 6px; box-shadow: 0 1px 6px rgba(0,0,0,0.3); font-size: 13px; line-height: 1.6; }
+  .legend span { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 2px; vertical-align: middle; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>SafeHer &mdash; Unsafe Area Risk Heatmap (Demo)</h1>
+  <p>Simulated dataset of 100 incident reports across Coimbatore &middot; Team HerWay &middot; SRCAS Hackathon 3.0</p>
+</div>
+<div id="map"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+<script>
+const riskPoints = [
+    [11.004, 76.959, 1.0],
+    [11.007, 76.962, 0.391],
+    [11.007, 76.965, 0.196],
+    [11.01, 76.968, 0.217],
+    [11.001, 76.962, 0.478],
+    [11.007, 76.953, 0.348],
+    [10.998000000000001, 76.956, 0.217],
+    [11.007, 76.95, 0.065],
+    [11.004, 76.962, 0.217],
+    [11.001, 76.953, 0.13],
+    [11.007, 76.968, 0.065],
+    [11.004, 76.956, 0.13],
+    [11.007, 76.974, 0.13],
+    [11.004, 76.953, 0.217],
+    [11.007, 76.956, 0.217],
+    [11.022, 76.941, 0.435],
+    [11.025, 76.944, 0.196],
+    [11.025, 76.941, 0.348],
+    [11.016, 76.947, 0.065],
+    [11.031, 76.944, 0.348],
+    [11.028, 76.944, 0.13],
+    [11.028, 76.95, 0.13],
+    [11.031, 76.941, 0.435],
+    [11.025, 76.95, 0.565],
+    [11.028, 76.935, 0.13],
+    [11.028, 76.947, 0.261],
+    [11.019, 76.944, 0.065],
+    [11.022, 76.947, 0.217],
+    [11.004, 76.938, 0.283],
+    [11.001, 76.935, 0.261],
+    [11.007, 76.938, 0.13],
+    [11.001, 76.938, 0.348],
+    [10.992, 76.938, 0.13],
+    [10.998000000000001, 76.932, 0.217],
+    [11.007, 76.932, 0.217],
+    [10.992, 76.935, 0.065],
+    [10.992, 76.944, 0.217],
+    [10.998000000000001, 76.941, 0.13],
+    [10.995000000000001, 76.932, 0.217],
+    [11.061, 76.962, 0.13],
+    [11.061, 76.926, 0.13],
+    [10.992, 76.92, 0.13],
+    [10.998000000000001, 76.98, 0.217],
+    [11.028, 76.962, 0.217],
+    [11.016, 76.92, 0.217],
+    [11.055, 76.944, 0.217],
+    [11.028, 77.004, 0.13],
+    [11.034, 76.962, 0.065],
+    [11.061, 76.92, 0.217],
+    [11.040000000000001, 76.92, 0.217],
+    [11.040000000000001, 76.926, 0.13],
+    [11.016, 76.932, 0.065],
+    [10.977, 76.947, 0.217],
+    [11.001, 76.92, 0.065],
+    [11.040000000000001, 76.962, 0.217],
+    [10.977, 77.001, 0.13],
+    [11.022, 76.989, 0.13],
+    [11.01, 76.911, 0.217],
+    [11.058, 76.926, 0.217],
+    [11.058, 76.929, 0.217],
+    [11.055, 76.908, 0.13],
+    [11.046, 76.947, 0.13],
+    [10.992, 76.986, 0.217],
+    [11.052, 76.929, 0.13],
+    [11.001, 76.989, 0.065],
+    [10.968, 76.926, 0.217],
+    [11.064, 76.935, 0.13],
+    [11.034, 76.989, 0.217],
+    [10.977, 77.004, 0.217],
+    [10.971, 76.965, 0.217],
+    [11.01, 77.004, 0.217],
+    [10.992, 76.977, 0.217],
+    [11.004, 76.914, 0.13],
+    [11.028, 76.971, 0.217],
+    [11.019, 76.971, 0.217],
+    [11.022, 76.926, 0.13],
+    [11.034, 76.995, 0.13]
+];
+
+const map = L.map('map').setView([11.0168, 76.9558], 13);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+// Heatmap layer - riskPoints is [lat, lon, intensity]
+L.heatLayer(riskPoints, { radius: 30, blur: 25, maxZoom: 15 }).addTo(map);
+
+// Legend
+const legend = L.control({ position: 'bottomright' });
+legend.onAdd = function () {
+  const div = L.DomUtil.create('div', 'legend');
+  div.innerHTML =
+    '<strong>Risk Level</strong><br>' +
+    '<span style="background:#2ecc71"></span> Low<br>' +
+    '<span style="background:#f1c40f"></span> Medium<br>' +
+    '<span style="background:#e74c3c"></span> High';
+  return div;
+};
+legend.addTo(map);
+</script>
+
+</body>
+</html>
